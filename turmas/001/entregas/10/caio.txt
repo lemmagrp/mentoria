@@ -1,0 +1,97 @@
+Caio Henrique Granado
+
+Tarefas:
+
+mostrar que:
+> se a função característica existe, então é única.
+todo conjunto é clássico iff vale a lei do terceiro excluído
+para todo Y, dados 0, 1, tem-se Maybe(Y, 0) =~ Maybe(Y, 1)
+> Escreve-se Maybe(Y)
+Para todos X, Y tem-se PFunc(X, Y) =~ Func(X, Maybe(Y)).
+
+Resposta:
+
+Unicidade da função característica
+
+Para provar que algo é único na matemática, a estratégia clássica é supor que existem dois objetos diferentes cumprindo o mesmo papel e mostrar que, no fim das contas, eles são exatamente a mesma coisa.
+
+Vamos lá: seja S <= X um subconjunto decidível, e vamos supor que existam duas funções características para ele, f: X -> Bool e g: X -> Bool.
+Pela definição, uma função característica funciona como um filtro booleano perfeito para S: ela devolve True se o elemento está em S e False se não está.
+
+Agora vamos testar qualquer elemento x ∈ X nas duas funções:
+
+Se x ∈ S: obrigatoriamente f(x) == True e g(x) == True. Logo, f(x) == g(x).
+
+Se x ∉ S: obrigatoriamente f(x) == False e g(x) == False. Logo, f(x) == g(x).
+
+Como para absolutamente todo elemento do domínio X as duas funções devolvem exatamente a mesma saída, pelo princípio da extensionalidade (duas funções são iguais se mapeiam as mesmas entradas para as mesmas saídas), concluímos que f == g. Ou seja, não tem espaço para criatividade ou duas versões diferentes: se a função característica existe, ela é única.
+
+Todo conjunto é clássico iff vale a Lei do Terceiro Excluído
+
+Aqui achei bem interessante, porque liga a teoria dos conjuntos direto na base da lógica formal. Dizer que um conjunto X é clássico significa que todo subconjunto S <= X é decidível (ou seja, sempre existe uma função total char[S]: X -> Bool que bate o martelo com True ou False para qualquer elemento).
+
+Como é um "se e somente se" (iff), precisamos mostrar a ida e a volta:
+
+Ida (Se vale o Terceiro Excluído -> Todo conjunto é clássico):
+A Lei do Terceiro Excluído diz que, para qualquer afirmação P, ou P é verdadeira ou ¬P é verdadeira (não existe um terceiro estado no limbo). Se isso vale universalmente, então para qualquer conjunto X, qualquer subconjunto S <= X e qualquer elemento x ∈ X, a afirmação "x ∈ S" ou é True ou é False. Com essa garantia, conseguimos sempre montar a função total char[S](x) sem nunca travar ou ficar sem resposta. Logo, todo S é decidível e todo X é clássico.
+
+Volta (Se todo conjunto é clássico -> Vale o Terceiro Excluído):
+Agora assumimos que todo conjunto é clássico. Vamos pegar um conjunto bem simples de um único elemento, tipo X = {*}, e uma proposição lógica qualquer P.
+Definimos o subconjunto S = {x ∈ X | P} (ou seja, o elemento * só entra em S se a proposição P for verdadeira).
+Como assumimos que todo conjunto é clássico, S obrigatoriamente admite uma função característica total f: X -> Bool. Ao aplicar f(*), como ela é uma função total para Bool, ela é forçada a devolver True ou False:
+
+Se f(*) == True, então * ∈ S, o que significa que P é verdadeira.
+
+Se f(*) == False, então * ∉ S, o que significa que ¬P é verdadeira.
+Como não sobra nenhuma terceira opção, acabamos de provar que para qualquer P, ou P ou ¬P vale. (Na prática da computação, a gente sabe que por causa do Problema da Parada nem tudo é decidível, então esse mundo "clássico" perfeito é meio que uma idealização matemática kk).
+
+Isomorfismo Maybe(Y, 0) =~ Maybe(Y, 1)
+
+Lembrando que =~ (isomorfismo) significa que dois conjuntos têm exatamente a mesma estrutura interna — a gente consegue criar uma bijeção (uma tradução perfeita de ida e volta, sem perder nada) entre eles.
+
+No Maybe(Y, 0), pegamos o conjunto Y e colamos um elemento extra 0 (que não estava em Y) para representar o "vazio/indefinido". No Maybe(Y, 1), fazemos exatamente a mesma coisa, só que chamando esse elemento extra de 1.
+
+Para provar que Maybe(Y, 0) =~ Maybe(Y, 1), basta definir duas funções inversas:
+
+Ida phi: Maybe(Y, 0) -> Maybe(Y, 1):
+
+phi(y) = y para todo y ∈ Y (quem já era de Y continua intacto)
+
+phi(0) = 1 (troca a etiqueta do indefinido)
+
+Volta psi: Maybe(Y, 1) -> Maybe(Y, 0):
+
+psi(y) = y para todo y ∈ Y
+
+psi(1) = 0
+
+Se aplicarmos psi(phi(x)), voltamos exatamente para x, e o mesmo vale para phi(psi(z)) == z.
+Leigamente falando, não importa se o seu "nada" se chama 0, 1, None no Python ou NaN no Pandas kk. Estruturalmente, é só o conjunto Y com uma caixinha extra colada do lado. Por isso, a gente abstrai o nome desse elemento e escreve simplesmente Maybe(Y).
+
+Isomorfismo PFunc(X, Y) =~ Func(X, Maybe(Y))
+
+Essa aqui é a tradução matemática do tratamento de erros na programação. Queremos mostrar que o conjunto de todas as funções parciais de X em Y (PFunc(X, Y)) tem uma correspondência perfeita (bijeção) com o conjunto de todas as funções totais de X em Maybe(Y) (Func(X, Maybe(Y))).
+
+Para provar esse isomorfismo, precisamos criar duas transformações (uma de ida e uma de volta) que se anulam perfeitamente:
+
+Ida Phi: PFunc(X, Y) -> Func(X, Maybe(Y)) (Transformando parcial em total):
+Pegamos uma função parcial f: X -> Y, que só funciona no seu domínio efetivo Eff(f) <= X. A partir dela, construímos uma função total F = Phi(f) definida para todo x ∈ X:
+
+Se x ∈ Eff(f), então F(x) = f(x)
+
+Se x ∉ Eff(f), então F(x) = 0 (o elemento extra do Maybe(Y), nosso None/Undefined)
+
+Volta Psi: Func(X, Maybe(Y)) -> PFunc(X, Y) (Transformando total em parcial):
+Agora pegamos uma função total F: X -> Maybe(Y) e recuperamos a função parcial f = Psi(F):
+
+Definimos o domínio efetivo como Eff(f) = {x ∈ X | F(x) != 0} (ou seja, filtramos fora tudo que deu indefinido)
+
+Para todo x ∈ Eff(f), definimos f(x) = F(x)
+
+Verificando a bijeção:
+
+Se começamos com uma função parcial f, aplicamos Phi (jogando os buracos do domínio para 0) e depois Psi (ignorando tudo que deu 0), recuperamos exatamente o mesmo domínio efetivo Eff(f) e os mesmos mapeamentos de f. Logo, Psi(Phi(f)) == f.
+
+Se começamos com uma função total F, aplicamos Psi (tirando o que dá 0 do domínio) e depois Phi (mandando de volta para 0 tudo o que ficou fora do domínio), recuperamos exatamente a mesma função F. Logo, Phi(Psi(F)) == F.
+
+Ou seja, dar uma função parcial que pode "não responder" para certas entradas é estruturalmente a exata mesma coisa que dar uma função total que promete sempre responder, mas que tem permissão explícita no contradomínio para devolver um Undefined (o famoso Maybe monad).
