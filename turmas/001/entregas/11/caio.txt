@@ -1,0 +1,71 @@
+Caio Henrique Granado
+
+Tarefas:
+
+> ler o glossário até o arquivo geral/aritmetica/multivalencia
+> Ler sobre modelos computacionais não-determinísticos e se questionar como funções multivalentes aparecem na discussão
+Para todos X, Y tem-se PFunc(X, Y) =~ Func(X, Maybe(Y)).
+
+Resposta:
+
+Para entender como as funções multivalentes entram nos modelos não-determinísticos, achei bem interessante olhar para a "escadinha" de abstrações que viemos construindo nas últimas aulas.
+
+Das Funções Parciais para as Funções Multivalentes
+
+Na entrega passada, vimos que uma função total é rígida: para toda entrada x ∈ X, ela obrigatoriamente devolve uma única saída y ∈ Y. Quando relaxamos a obrigatoriedade de responder sempre (totalidade), caímos nas funções parciais — e vimos que dá para "consertar" isso trocando o contradomínio Y por Maybe(Y) (colando um None/Undefined do lado).
+
+Agora, a função multivalente (ou multifunção) dá um passo além e relaxa também a univalência. Ou seja, ela não exige totalidade nem unicidade: para uma mesma entrada x, a máquina pode devolver zero, um ou vários resultados possíveis em Y. No fundo, uma função multivalente é literalmente qualquer relação R ⊆ X × Y.
+
+E o truque matemático aqui é o mesmo da aula passada, só que trocando o "container" de saída:
+
+Funções parciais viram funções totais em Maybe(Y) -> PFunc(X, Y) =~ Func(X, Maybe(Y))
+
+Funções multivalentes (relações) viram funções totais no Conjunto das Partes Pow(Y) -> Rel(X, Y) =~ Func(X, Pow(Y))
+
+Por que esse isomorfismo funciona? Porque dá para traduzir de um lado para o outro sem perder nada (bijeção):
+
+Ida (Phi): Pego uma relação R ⊆ X × Y e transformo numa função total F: X -> Pow(Y), onde F(x) = {y ∈ Y | (x, y) ∈ R}. Em vez de devolver um elemento solto, a função devolve o "pacote" (subconjunto) com todas as saídas possíveis para aquele x. Se não houver saída, devolve o conjunto vazio {}.
+
+Volta (Psi): Pego uma função total F: X -> Pow(Y) e desempacoto de volta para uma relação R = {(x, y) ∈ X × Y | y ∈ F(x)}.
+
+Se aplicarmos a ida e depois a volta (Psi(Phi(R))), recuperamos exatamente a mesma relação R (e o mesmo vale no sentido contrário, Phi(Psi(F)) == F).
+
+Com isso, até a composição de duas multifunções R: X -> Pow(Y) e S: Y -> Pow(Z) fica bem intuitiva: para saber onde x pode chegar depois de passar por R e depois por S, a gente pega todos os caminhos intermediários y ∈ R(x), aplica S(y) em cada um e faz a união de tudo: (S ∘ R)(x) = ⋃ S(y) para y ∈ R(x). É basicamente espalhar todas as ramificações possíveis e juntar os resultados finais.
+
+Modelos Computacionais Não-Determinísticos
+
+Quando trazemos isso para a computação, precisamos pensar no conceito de "configuração", que é basicamente o retrato completo (o estado da memória/máquina) em um instante da execução.
+
+Modelo Determinístico: A regra de transição é uma função comum (no máximo parcial). Dada a configuração atual, existe no máximo um próximo passo possível. A execução é uma linha reta.
+
+Modelo Não-Determinístico: A regra de transição é uma função multivalente! Dada uma configuração atual, a máquina pode ter zero caminhos (morre ali), um caminho, ou vários caminhos possíveis ao mesmo tempo. A execução deixa de ser uma linha reta e vira uma árvore de possibilidades.
+
+Isso aparece de forma bem clara nos dois grandes modelos clássicos:
+
+Autômato Finito Não-Determinístico (AFN): Aqui temos um conjunto finito de estados Q, um alfabeto A, estado inicial q0, estados de aceitação F ⊆ Q e a função de transição δ: Q × A -> Pow(Q). Repare no Pow(Q) ali: ao ler um símbolo estando em um estado, o autômato devolve um conjunto de próximos estados possíveis. Quando lemos uma palavra inteira a1...an ∈ K(A), estamos literalmente compondo essas multifunções passo a passo. A palavra é aceita se, no final, o conjunto de estados alcançáveis tiver pelo menos um elemento em F (ou seja, a interseção com F não é vazia).
+
+Máquina de Turing Não-Determinística: A configuração envolve o estado, o que está escrito na fita e a posição da cabeça de leitura. A transição associa cada par (estado, símbolo) a um conjunto de ações possíveis. Como cada passo pode ramificar, a entrada é aceita se pelo menos um ramo dessa árvore parar em um estado de aceitação.
+
+Em ambos os casos, o comportamento global do modelo é uma função total K(A) -> Pow(C) (onde C são as configurações finais), e a aceitação vira uma pergunta existencial: "existe alguma configuração de aceitação dentro desse conjunto de resultados?".
+
+Determinização e o Preço do Não-Determinismo (P vs NP)
+
+Aqui vem a parte mais legal (e que conecta com computabilidade e intratabilidade que vimos lá no começo da mentoria kk): o não-determinismo não aumenta o que é computável. Tudo que uma máquina não-determinística resolve, uma determinística também consegue simular.
+
+No caso do AFN, podemos transformar ele num Autômato Finito Determinístico (AFD) usando a "construção dos subconjuntos": em vez de o estado da máquina ser um elemento q ∈ Q, o novo estado passa a ser um subconjunto inteiro S ∈ Pow(Q). A máquina determinística simplesmente acompanha todos os estados possíveis de uma vez só. O preço? O número de estados pode explodir exponencialmente para até 2^|Q|.
+
+Na Máquina de Turing, uma máquina determinística consegue simular a árvore de execução da não-determinística usando busca em largura (ir testando nível por nível da árvore). Tem que ser em largura e não em profundidade porque, por causa do Problema da Parada, um ramo pode entrar em loop infinito — se a busca fosse em profundidade, a máquina ficaria presa nele para sempre e nunca encontraria o ramo que aceita a entrada.
+
+Ou seja, o poder de computação (o que é decidível) não muda, mas o custo muda drasticamente. A simulação determinística que conhecemos gasta tempo exponencial para explorar essa árvore, e saber se existe algum atalho eficiente para evitar essa explosão é exatamente o problema em aberto mais famoso da computação: P vs NP.
+
+Fechamento: Trocando o "Tipo" do Resultado
+
+O que mais me chamou atenção nessa leitura é como a matemática unifica modelos de computação inteiros apenas trocando o "container" que envolve o contradomínio Y:
+
+Com Maybe(Y), modelamos computação determinística que pode falhar ou não parar.
+
+Com Pow(Y), modelamos o não-determinismo puro (o sistema só se importa com o que é possível acontecer, sem pesar se um caminho é mais provável que outro).
+
+Se trocarmos Pow(Y) por distribuições de probabilidade sobre Y, caímos direto nos modelos probabilísticos (tipo Cadeias de Markov e Máquinas de Turing Probabilísticas).
+
+A estrutura base continua a mesma, a gente só muda a "lente" do que consideramos como resultado válido.
