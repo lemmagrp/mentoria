@@ -1,0 +1,5 @@
+# Default code owner for this repository.
+* @ximenesyuri
+
+# Changes to CODEOWNERS itself require owner approval.
+/.github/CODEOWNERS @ximenesyuri
